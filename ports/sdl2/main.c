@@ -103,6 +103,10 @@
 #include "paths.h"
 
 #include <SDL.h>
+#ifdef __APPLE__
+void donpachi_macos_about_install(void);
+void donpachi_macos_about_show(void);
+#endif
 #include <math.h>
 
 #include <stdio.h>
@@ -2370,6 +2374,12 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	menu_apply_video();
+#ifdef __APPLE__
+	donpachi_macos_about_install();
+	for (int index = 1; index < argc; index++)
+		if (!strcmp(argv[index], "--about"))
+			donpachi_macos_about_show();
+#endif
 	if (playtest)
 	{
 		const int code = run_playtest();

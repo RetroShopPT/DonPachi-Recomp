@@ -1,6 +1,6 @@
 # DonPachi on Apple Silicon (macOS ARM64)
 
-Unofficial macOS port by RetroShopPT, based on CapsLock4284's DonPachi-Recomp v0.19.2 (commit `01ca47c82823a45471b357df8cffcf4a95714424`). Original game: CAVE / Atlus, 1995. All upstream credits and notices remain in place. The project's own code is BSD-3-Clause per the upstream notices.
+Unofficial macOS port by RickDangerous, based on CapsLock4284's DonPachi-Recomp v0.19.2 (commit `01ca47c82823a45471b357df8cffcf4a95714424`). Original game: CAVE / Atlus, 1995. All upstream credits and notices remain in place. The project's own code is BSD-3-Clause per the upstream notices.
 
 ## Local build
 
