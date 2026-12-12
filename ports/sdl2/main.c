@@ -107,6 +107,7 @@
 void donpachi_macos_about_install(void);
 void donpachi_macos_about_show(void);
 void donpachi_macos_about_test_egg(void);
+void donpachi_macos_about_tick(void);
 #endif
 #include <math.h>
 
@@ -2460,6 +2461,9 @@ int main(int argc, char **argv)
 	pads_scan(pads);    /* (the gamepads plugged in already: the ROM drop window may have taken their events) */
 	while (running)
 	{
+#ifdef __APPLE__
+		donpachi_macos_about_tick();
+#endif
 		music_watch();    /* (a copy of the disc's music ended: HQ MUSIC reads it) */
 		SDL_Event event;
 		const Uint64 frame_began = SDL_GetPerformanceCounter();    /* (the FPS meter: this frame's work from here) */

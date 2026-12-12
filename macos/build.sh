@@ -70,7 +70,7 @@ for f in files:
     text=subprocess.check_output(['vtool','-show-build',str(f)],text=True)
     versions += [line.split()[1] for line in text.splitlines() if line.strip().startswith('minos ')]
 minimum=max(versions,key=lambda v:tuple(map(int,v.split('.'))))
-(app/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleName':'DonPachi','CFBundleDisplayName':'DonPachi','CFBundleExecutable':'DonPachi','CFBundleIdentifier':'com.retroshoppt.donpachi','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.19.2','CFBundleVersion':'0.19.2.4','CFBundleIconFile':'DonPachi.icns','LSMinimumSystemVersion':minimum,'LSApplicationCategoryType':'public.app-category.arcade-games','NSHighResolutionCapable':True,'NSHumanReadableCopyright':'DonPachi © 1995 CAVE / Atlus; recompilation project by CapsLock4284.'}))
+(app/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleName':'DonPachi','CFBundleDisplayName':'DonPachi','CFBundleExecutable':'DonPachi','CFBundleIdentifier':'com.retroshoppt.donpachi','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.19.2','CFBundleVersion':'0.19.2.5','CFBundleIconFile':'DonPachi.icns','LSMinimumSystemVersion':minimum,'LSApplicationCategoryType':'public.app-category.arcade-games','NSHighResolutionCapable':True,'NSHumanReadableCopyright':'DonPachi © 1995 CAVE / Atlus; recompilation project by CapsLock4284.'}))
 PY
 ICONSET="$STAGE/DonPachi.iconset"; mkdir "$ICONSET"
 for sz in 16 32 128 256 512; do

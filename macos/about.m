@@ -5,21 +5,82 @@
 
 static NSWindow *aboutWindow;
 static BOOL neonEgg = NO;
-static NSTextField *eggLabel;
 static NSView *aboutBackdrop;
+
+@interface DPNeonScroller : NSView
+@property(nonatomic, readonly) CGFloat scrollOffset;
+- (void)restart;
+- (void)advance;
+@end
+static DPNeonScroller *eggScroller;
 static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     return [NSColor colorWithSRGBRed:r green:g blue:b alpha:1];
 }
+@implementation DPNeonScroller {
+    NSTimeInterval _started;
+    CGFloat _scrollOffset;
+}
+- (CGFloat)scrollOffset { return _scrollOffset; }
+- (void)restart {
+    _started = [NSProcessInfo processInfo].systemUptime;
+    _scrollOffset = 0;
+    [self setNeedsDisplay:YES];
+}
+- (void)advance {
+    _scrollOffset=([NSProcessInfo processInfo].systemUptime-_started)*96.0;
+    [self setNeedsDisplay:YES];
+}
+- (void)drawRect:(NSRect)dirty {
+    NSRect b=self.bounds;
+    [NSGraphicsContext saveGraphicsState];
+    NSRectClip(b);
+    [rgb(.035,.035,.075) setFill];
+    NSRectFill(b);
+    NSBezierPath *border=[NSBezierPath bezierPath];
+    [border moveToPoint:NSMakePoint(0,b.size.height-.5)];
+    [border lineToPoint:NSMakePoint(b.size.width,b.size.height-.5)];
+    [rgb(.45,.17,.57) setStroke];
+    [border setLineWidth:1]; [border stroke];
+    NSString *message=@"RICKDANGEROUS     ///     ARCADE FOREVER     ///     APPLE SILICON     ///     ";
+    NSFont *font=[NSFont monospacedSystemFontOfSize:20 weight:NSFontWeightHeavy];
+    NSShadow *glow=[[[NSShadow alloc] init] autorelease];
+    glow.shadowColor=rgb(.86,.14,.71); glow.shadowBlurRadius=4; glow.shadowOffset=NSZeroSize;
+    NSDictionary *attrs=@{NSFontAttributeName:font, NSForegroundColorAttributeName:rgb(.99,.53,.88), NSShadowAttributeName:glow};
+    NSAttributedString *line=[[[NSAttributedString alloc] initWithString:message attributes:attrs] autorelease];
+    CGFloat width=ceil(line.size.width);
+    CGFloat nameWidth=[@"RICKDANGEROUS" sizeWithAttributes:@{NSFontAttributeName:font}].width;
+    CGFloat start=(b.size.width-nameWidth)*.5;
+    CGFloat phase=fmod(_scrollOffset-start,width);
+    if(phase<0)phase+=width;
+    for(CGFloat x=-phase;x<b.size.width;x+=width)
+        [line drawAtPoint:NSMakePoint(x,floor((b.size.height-line.size.height)/2))];
+    [NSGraphicsContext restoreGraphicsState];
+}
+@end
+
+static void toggleEgg(void) {
+    neonEgg = !neonEgg;
+    if(neonEgg) [eggScroller restart];
+    eggScroller.hidden = !neonEgg;
+    [aboutBackdrop setNeedsDisplay:YES];
+    fprintf(stderr, "macOS About Easter Egg: %s\n", neonEgg ? "on" : "off");
+}
+
 @interface DPAboutLogo : NSImageView
 @end
 @implementation DPAboutLogo
+- (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
 - (void)mouseDown:(NSEvent *)event {
-    if (event.clickCount == 2) {
-        neonEgg = !neonEgg;
-        [eggLabel setHidden:!neonEgg];
-        [aboutBackdrop setNeedsDisplay:YES];
-        fprintf(stderr, "macOS About Easter Egg: %s\n", neonEgg ? "on" : "off");
-    }
+    if (event.clickCount == 2) toggleEgg();
+}
+@end
+
+@interface DPAboutTitle : NSTextField
+@end
+@implementation DPAboutTitle
+- (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
+- (void)mouseDown:(NSEvent *)event {
+    if (event.clickCount == 2) toggleEgg();
 }
 @end
 
@@ -100,7 +161,11 @@ static void about_link(NSView *v, NSString *title, CGFloat x, CGFloat y, CGFloat
         [v addSubview:icon];
         icon.toolTip=@"DonPachi";
         NSColor *white=rgb(.97,.98,1), *muted=rgb(.77,.81,.91), *mint=rgb(.22,.89,.80);
-        label(v,@"DONPACHI",266,43,NSFontWeightHeavy,white,NO);
+        DPAboutTitle *title=[[[DPAboutTitle alloc] initWithFrame:NSMakeRect(18,266,584,51)] autorelease];
+        title.stringValue=@"DONPACHI"; title.editable=NO; title.selectable=NO;
+        title.bordered=NO; title.drawsBackground=NO; title.alignment=NSTextAlignmentCenter;
+        title.font=[NSFont systemFontOfSize:43 weight:NSFontWeightHeavy]; title.textColor=white;
+        [v addSubview:title];
         NSString *version=[[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"0.19.2";
         NSString *build=[[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"development";
         label(v,[NSString stringWithFormat:@"v%@  |  Build %@",version,build],238,16,NSFontWeightMedium,mint,YES);
@@ -109,12 +174,9 @@ static void about_link(NSView *v, NSString *title, CGFloat x, CGFloat y, CGFloat
         label(v,@"Original recompilation: CapsLock4284",136,16,NSFontWeightMedium,muted,NO);
         label(v,@"macOS port by RickDangerous",100,21,NSFontWeightBold,white,NO);
         about_link(v,@"GitHub / macOS ARM64 ↗",180,48,260,@selector(github:));
-        eggLabel=[NSTextField labelWithString:@"★  RICKDANGEROUS  /  NEON MODE  ★"];
-        eggLabel.frame=NSMakeRect(18,18,584,22);
-        eggLabel.alignment=NSTextAlignmentCenter;
-        eggLabel.font=[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightBold];
-        eggLabel.textColor=rgb(.98,.34,.82); eggLabel.hidden=YES;
-        [v addSubview:eggLabel];
+        eggScroller=[[[DPNeonScroller alloc] initWithFrame:NSMakeRect(18,8,584,35)] autorelease];
+        eggScroller.hidden=YES;
+        [v addSubview:eggScroller];
         [aboutWindow center];
     }
     [aboutWindow makeKeyAndOrderFront:nil];
@@ -144,19 +206,58 @@ void donpachi_macos_about_show(void) {
     [controller show:nil];
 }
 
-void donpachi_macos_about_test_egg(void) {
-    for(NSView *view in aboutWindow.contentView.subviews) {
-        if([view isKindOfClass:[DPAboutLogo class]]) {
-            NSEvent *event=[NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
-                location:NSMakePoint(0,0) modifierFlags:0 timestamp:0
-                windowNumber:aboutWindow.windowNumber context:nil eventNumber:0 clickCount:2 pressure:1.0];
-            [(DPAboutLogo *)view mouseDown:event];
-            NSCAssert(neonEgg && !eggLabel.hidden, @"Easter Egg did not activate");
-            fprintf(stderr,"About double-click test: %s\n",neonEgg && !eggLabel.hidden?"PASS":"FAIL");
-            [(DPAboutLogo *)view mouseDown:event];
-            NSCAssert(!neonEgg && eggLabel.hidden, @"Easter Egg did not reset");
-            fprintf(stderr,"About double-click reset: %s\n",!neonEgg && eggLabel.hidden?"PASS":"FAIL");
-            return;
+/* SDL owns the event loop. Repaint only while the hidden scroller is visible. */
+void donpachi_macos_about_tick(void) {
+    if(neonEgg && aboutWindow.visible && !eggScroller.hidden) {
+        @autoreleasepool {
+            [eggScroller advance];
+            [aboutWindow displayIfNeeded];
         }
     }
+}
+
+static void test_double_click(NSView *view) {
+    NSPoint location=[view convertPoint:NSMakePoint(NSMidX(view.bounds),NSMidY(view.bounds)) toView:nil];
+    NSView *target=[aboutWindow.contentView hitTest:[aboutWindow.contentView convertPoint:location fromView:nil]];
+    fprintf(stderr,"About click hit-test: %s\n", [NSStringFromClass(target.class) UTF8String]);
+    if(target != view) return;
+    NSEvent *event=[NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
+        location:location modifierFlags:0 timestamp:[NSProcessInfo processInfo].systemUptime
+        windowNumber:aboutWindow.windowNumber context:nil eventNumber:0 clickCount:2 pressure:1.0];
+    [aboutWindow sendEvent:event];
+}
+
+/* Render the same view into a bitmap so the test measures pixels, not just a timer. */
+static NSData *scroller_bitmap(void) {
+    NSRect bounds=eggScroller.bounds;
+    NSBitmapImageRep *bitmap=[[[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
+        pixelsWide:(NSInteger)bounds.size.width pixelsHigh:(NSInteger)bounds.size.height
+        bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
+        colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0] autorelease];
+    [NSGraphicsContext saveGraphicsState];
+    [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithBitmapImageRep:bitmap]];
+    [eggScroller drawRect:bounds];
+    [NSGraphicsContext restoreGraphicsState];
+    return [NSData dataWithBytes:bitmap.bitmapData length:bitmap.bytesPerRow*bitmap.pixelsHigh];
+}
+
+void donpachi_macos_about_test_egg(void) {
+    NSView *logo=nil;
+    for(NSView *view in aboutWindow.contentView.subviews)
+        if([view isKindOfClass:[DPAboutLogo class]]) {logo=view; break;}
+    if(!logo) {fprintf(stderr,"About logo test: FAIL\n"); return;}
+    test_double_click(logo);
+    fprintf(stderr,"About double-click test: %s\n",neonEgg && !eggScroller.hidden?"PASS":"FAIL");
+    donpachi_macos_about_tick();
+    CGFloat before=eggScroller.scrollOffset;
+    NSData *imageBefore=scroller_bitmap();
+    [NSThread sleepForTimeInterval:.20];
+    donpachi_macos_about_tick();
+    CGFloat after=eggScroller.scrollOffset;
+    NSData *imageAfter=scroller_bitmap();
+    BOOL changed=![imageBefore isEqualToData:imageAfter];
+    fprintf(stderr,"About animated scroller: %.2f -> %.2f (%s)\n",before,after,after>before+10 && changed?"PASS":"FAIL");
+    fprintf(stderr,"About scroller bitmap changed: %s\n",changed?"PASS":"FAIL");
+    test_double_click(logo);
+    fprintf(stderr,"About double-click reset: %s\n",!neonEgg && eggScroller.hidden?"PASS":"FAIL");
 }

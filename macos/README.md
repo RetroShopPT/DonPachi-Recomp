@@ -34,3 +34,7 @@ Build locally with your own legitimately obtained game data. Do not commit the R
 - Native About panel with RickDangerous port credit; double-click the game logo to toggle the hidden neon mode.
 - ARM64 NEON vector composition, retaining the upstream scalar fallback and original rotation. On the tested M1 Pro, synthetic composition at 1280 × 960 ran 4.81× faster (median of five alternating runs). This measures the composition routine, not total game FPS.
 - Regression: 360 tail cases, 10 full synthetic compositions and the 3,600-frame US-ROM run produced identical output, including state hashes, audio and sampled images. Tested LTO with M1 tuning separately (about 2% improvement in a headless microbenchmark); not enabled by default to keep the portable build and avoid marginal gains.
+
+## macOS build 5: animated Easter Egg
+
+Double-click the game logo or the DONPACHI title in the About window to toggle a continuous right-to-left neon scroller featuring RICKDANGEROUS. The animation uses a monotonic clock and is redrawn only while the panel and scroller are visible. The test dispatches the click through the native window, checks the hit target and verifies the changing scroll offset and rendered bitmap.
