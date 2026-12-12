@@ -23,6 +23,12 @@ else
   git -C runtime apply --check "$ROOT/macos/runtime.patch"
   git -C runtime apply "$ROOT/macos/runtime.patch"
 fi
+if git -C runtime apply --reverse --check "$ROOT/macos/video-neon.patch" 2>/dev/null; then
+  echo 'ARM64 NEON video patch already applied.'
+else
+  git -C runtime apply --check "$ROOT/macos/video-neon.patch"
+  git -C runtime apply "$ROOT/macos/video-neon.patch"
+fi
 mkdir -p rom
 if [[ -f rom/donpachi.zip ]]; then
   cmp -s "$ROM" rom/donpachi.zip || { echo 'A different ROM already exists in rom/donpachi.zip; use a clean checkout.' >&2; exit 1; }
@@ -64,7 +70,7 @@ for f in files:
     text=subprocess.check_output(['vtool','-show-build',str(f)],text=True)
     versions += [line.split()[1] for line in text.splitlines() if line.strip().startswith('minos ')]
 minimum=max(versions,key=lambda v:tuple(map(int,v.split('.'))))
-(app/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleName':'DonPachi','CFBundleDisplayName':'DonPachi','CFBundleExecutable':'DonPachi','CFBundleIdentifier':'com.retroshoppt.donpachi','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.19.2','CFBundleVersion':'0.19.2.3','CFBundleIconFile':'DonPachi.icns','LSMinimumSystemVersion':minimum,'LSApplicationCategoryType':'public.app-category.arcade-games','NSHighResolutionCapable':True,'NSHumanReadableCopyright':'DonPachi © 1995 CAVE / Atlus; recompilation project by CapsLock4284.'}))
+(app/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleName':'DonPachi','CFBundleDisplayName':'DonPachi','CFBundleExecutable':'DonPachi','CFBundleIdentifier':'com.retroshoppt.donpachi','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.19.2','CFBundleVersion':'0.19.2.4','CFBundleIconFile':'DonPachi.icns','LSMinimumSystemVersion':minimum,'LSApplicationCategoryType':'public.app-category.arcade-games','NSHighResolutionCapable':True,'NSHumanReadableCopyright':'DonPachi © 1995 CAVE / Atlus; recompilation project by CapsLock4284.'}))
 PY
 ICONSET="$STAGE/DonPachi.iconset"; mkdir "$ICONSET"
 for sz in 16 32 128 256 512; do

@@ -106,6 +106,7 @@
 #ifdef __APPLE__
 void donpachi_macos_about_install(void);
 void donpachi_macos_about_show(void);
+void donpachi_macos_about_test_egg(void);
 #endif
 #include <math.h>
 
@@ -2379,6 +2380,11 @@ int main(int argc, char **argv)
 	for (int index = 1; index < argc; index++)
 		if (!strcmp(argv[index], "--about"))
 			donpachi_macos_about_show();
+		else if (!strcmp(argv[index], "--test-about-egg"))
+		{
+			donpachi_macos_about_show();
+			donpachi_macos_about_test_egg();
+		}
 #endif
 	if (playtest)
 	{

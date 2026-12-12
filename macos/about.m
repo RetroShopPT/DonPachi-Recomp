@@ -4,16 +4,32 @@
 #include <stdio.h>
 
 static NSWindow *aboutWindow;
+static BOOL neonEgg = NO;
+static NSTextField *eggLabel;
+static NSView *aboutBackdrop;
 static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     return [NSColor colorWithSRGBRed:r green:g blue:b alpha:1];
 }
+@interface DPAboutLogo : NSImageView
+@end
+@implementation DPAboutLogo
+- (void)mouseDown:(NSEvent *)event {
+    if (event.clickCount == 2) {
+        neonEgg = !neonEgg;
+        [eggLabel setHidden:!neonEgg];
+        [aboutBackdrop setNeedsDisplay:YES];
+        fprintf(stderr, "macOS About Easter Egg: %s\n", neonEgg ? "on" : "off");
+    }
+}
+@end
+
 @interface DPAboutBackdrop : NSView
 @end
 @implementation DPAboutBackdrop
 - (void)drawRect:(NSRect)dirty {
     NSRect b=self.bounds;
     NSGradient *g=[[NSGradient alloc] initWithStartingColor:rgb(.045,.065,.115)
-                                              endingColor:rgb(.13,.065,.17)];
+                                              endingColor:neonEgg ? rgb(.22,.025,.32) : rgb(.13,.065,.17)];
     [g drawInRect:b angle:90];
     [g release];
     // Subtle star field, scanlines and a wave inspired by arcade vector displays.
@@ -33,7 +49,7 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
             if(x==28) [path moveToPoint:NSMakePoint(x,y)]; else [path lineToPoint:NSMakePoint(x,y)];
         }
         [[NSColor colorWithSRGBRed:.32+.045*i green:.83-.06*i blue:.98 alpha:.52] setStroke];
-        [path setLineWidth:.85]; [path stroke];
+        [path setLineWidth:neonEgg ? 1.8 : .85]; [path stroke];
     }
     NSArray *colors=@[rgb(1,.23,.42),rgb(1,.57,.23),rgb(1,.88,.29),rgb(.13,.86,.75),rgb(.22,.74,.96)];
     for(int i=0;i<5;i++){
@@ -78,10 +94,11 @@ static void about_link(NSView *v, NSString *title, CGFloat x, CGFloat y, CGFloat
         aboutWindow.title=@"About DonPachi";
         aboutWindow.releasedWhenClosed=NO;
         DPAboutBackdrop *v=[[[DPAboutBackdrop alloc] initWithFrame:NSMakeRect(0,0,620,510)] autorelease];
-        aboutWindow.contentView=v;
-        NSImageView *icon=[[[NSImageView alloc] initWithFrame:NSMakeRect(249,370,122,122)] autorelease];
+        aboutWindow.contentView=v; aboutBackdrop=v;
+        DPAboutLogo *icon=[[[DPAboutLogo alloc] initWithFrame:NSMakeRect(249,370,122,122)] autorelease];
         icon.image=NSApp.applicationIconImage; icon.imageScaling=NSImageScaleProportionallyUpOrDown;
         [v addSubview:icon];
+        icon.toolTip=@"DonPachi";
         NSColor *white=rgb(.97,.98,1), *muted=rgb(.77,.81,.91), *mint=rgb(.22,.89,.80);
         label(v,@"DONPACHI",266,43,NSFontWeightHeavy,white,NO);
         NSString *version=[[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"0.19.2";
@@ -92,6 +109,12 @@ static void about_link(NSView *v, NSString *title, CGFloat x, CGFloat y, CGFloat
         label(v,@"Original recompilation: CapsLock4284",136,16,NSFontWeightMedium,muted,NO);
         label(v,@"macOS port by RickDangerous",100,21,NSFontWeightBold,white,NO);
         about_link(v,@"GitHub / macOS ARM64 ↗",180,48,260,@selector(github:));
+        eggLabel=[NSTextField labelWithString:@"★  RICKDANGEROUS  /  NEON MODE  ★"];
+        eggLabel.frame=NSMakeRect(18,18,584,22);
+        eggLabel.alignment=NSTextAlignmentCenter;
+        eggLabel.font=[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightBold];
+        eggLabel.textColor=rgb(.98,.34,.82); eggLabel.hidden=YES;
+        [v addSubview:eggLabel];
         [aboutWindow center];
     }
     [aboutWindow makeKeyAndOrderFront:nil];
@@ -119,4 +142,21 @@ void donpachi_macos_about_install(void) {
 void donpachi_macos_about_show(void) {
     if (!controller) controller=[[DPAboutController alloc] init];
     [controller show:nil];
+}
+
+void donpachi_macos_about_test_egg(void) {
+    for(NSView *view in aboutWindow.contentView.subviews) {
+        if([view isKindOfClass:[DPAboutLogo class]]) {
+            NSEvent *event=[NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
+                location:NSMakePoint(0,0) modifierFlags:0 timestamp:0
+                windowNumber:aboutWindow.windowNumber context:nil eventNumber:0 clickCount:2 pressure:1.0];
+            [(DPAboutLogo *)view mouseDown:event];
+            NSCAssert(neonEgg && !eggLabel.hidden, @"Easter Egg did not activate");
+            fprintf(stderr,"About double-click test: %s\n",neonEgg && !eggLabel.hidden?"PASS":"FAIL");
+            [(DPAboutLogo *)view mouseDown:event];
+            NSCAssert(!neonEgg && eggLabel.hidden, @"Easter Egg did not reset");
+            fprintf(stderr,"About double-click reset: %s\n",!neonEgg && eggLabel.hidden?"PASS":"FAIL");
+            return;
+        }
+    }
 }

@@ -28,3 +28,9 @@ On first launch, provide the same ROM through the ROM drop window. Game data, se
 ## Source-only distribution
 
 Build locally with your own legitimately obtained game data. Do not commit the ROM, generated `src/`, build output, extracted data, or test media. The upstream project and third-party notices are retained; game rights belong to their owners. No binary release is included.
+
+## macOS improvements, build 4
+
+- Native About panel with RickDangerous port credit; double-click the game logo to toggle the hidden neon mode.
+- ARM64 NEON vector composition, retaining the upstream scalar fallback and original rotation. On the tested M1 Pro, synthetic composition at 1280 × 960 ran 4.81× faster (median of five alternating runs). This measures the composition routine, not total game FPS.
+- Regression: 360 tail cases, 10 full synthetic compositions and the 3,600-frame US-ROM run produced identical output, including state hashes, audio and sampled images. Tested LTO with M1 tuning separately (about 2% improvement in a headless microbenchmark); not enabled by default to keep the portable build and avoid marginal gains.
