@@ -1,0 +1,32 @@
+{
+  "key": "cave",
+  "name": "DonPachi",
+  "bundle": "com.retroshoppt.donpachi",
+  "app": "DonPachi.app",
+  "support": "DonPachi",
+  "profiles": [
+    {
+      "label": "Resposta rápida",
+      "symbol": "bolt.fill",
+      "args": [],
+      "detail": "Apresentação direta"
+    },
+    {
+      "label": "Arcade",
+      "symbol": "gamecontroller.fill",
+      "args": [
+        "--arcade-timing"
+      ],
+      "detail": "Temporização da máquina original"
+    },
+    {
+      "label": "Escala 2×",
+      "symbol": "rectangle.expand.vertical",
+      "args": [
+        "--scale",
+        "2"
+      ],
+      "detail": "Janela  ·  Escala dupla"
+    }
+  ]
+}

@@ -12,11 +12,11 @@ runs natively, frame for frame the same as the arcade original.
 **This repository contains no game data.** You need your own copy of the arcade ROM set (MAME's `donpachi.zip`).
 The game reads its graphics, sound and data from it.
 
-## Ultimate Collection · DonPachi
+## DonPachi Studio
 
-[Studio 0.1](Studio/README.md) opens your existing Apple Silicon installation. Pick **Arcade**, **Escala 2×** or your current settings. Select **Menu original** to open the game with its own options.
+[Studio 0.2](Studio/README.md) is a standalone launcher for the game already installed on your Mac. The fighter banks into view with animated thrusters.
 
-[![DonPachi · Studio](Studio-Preview.jpg)](Studio/README.md)
+**Resposta rápida** · **Arcade** · **Escala 2×**
 
 ## The arcade's slowdown, exactly
 

@@ -1,16 +1,14 @@
 import AppKit
 
 struct Preset: Decodable {
-  let label, symbol: String
+  let label, symbol, detail: String
   let args: [String]
 }
 
 struct Game: Decodable {
-  let key, name, tab, bundle, app, support: String
+  let key, name, bundle, app, support: String
   let profiles: [Preset]
-  var accent: Int {
-    ["sws": 0x60f9b9, "lotus": 0xff8a66, "cave": 0x65dfff, "offroad": 0xffc056][key]!
-  }
+  var accent: Int { 0x65dfff }
   var setting: String { "selected." + key }
   var location: String { "bundle." + key }
   func accepts(_ url: URL) -> Bool {
@@ -30,8 +28,7 @@ struct Game: Decodable {
     }
     urls.append(home.appendingPathComponent("Applications/" + app))
     if lookup { urls.append(URL(fileURLWithPath: "/Applications/" + app)) }
-    if key == "sws" { urls.append(home.appendingPathComponent("Developer/Ultimate-SWS/" + app)) }
-    if key == "cave" {
+    do {
       let base = home.appendingPathComponent("Library/CodexBuilds/DonPachi-v0.19.2")
       let marker = base.appendingPathComponent("scroller-output.txt")
       if let raw = try? String(contentsOf: marker, encoding: .utf8).split(separator: "\n").first,
@@ -65,30 +62,28 @@ struct Game: Decodable {
     return nil
   }
   func arguments(_ index: Int, edition: Int = 0) -> [String] {
-    var args = profiles[index].args
-    if key == "offroad", (0...6).contains(edition) { args[1] = String(edition) }
-    return args
+    return profiles[index].args
   }
 }
 
-func readGames() throws -> [Game] {
-  guard let file = Bundle.main.url(forResource: "games", withExtension: "json") else {
+func readGame() throws -> Game {
+  guard let file = Bundle.main.url(forResource: "game", withExtension: "json") else {
     throw CocoaError(.fileNoSuchFile)
   }
-  let games = try JSONDecoder().decode([Game].self, from: Data(contentsOf: file))
-  guard games.map(\.key) == ["sws", "lotus", "cave", "offroad"],
-    games.allSatisfy({ $0.profiles.count == 3 }),
-    games[3].profiles.allSatisfy({ $0.args.count == 3 && $0.args[0] == "--edition-index" })
+  let game = try JSONDecoder().decode(Game.self, from: Data(contentsOf: file))
+  guard game.bundle == "com.retroshoppt.donpachi", game.key == "cave", game.profiles.count == 3
   else { throw CocoaError(.fileReadCorruptFile) }
-  return games
+  return game
 }
 
 // LaunchServices receives separate arguments, never a shell command.
 func openGame(
-  _ url: URL, arguments: [String], completion: @escaping (NSRunningApplication?, Error?) -> Void
+  _ url: URL, arguments: [String], activate: Bool = true,
+  completion: @escaping (NSRunningApplication?, Error?) -> Void
 ) {
   let config = NSWorkspace.OpenConfiguration()
   config.arguments = arguments
+  config.activates = activate
   config.createsNewApplicationInstance = false
   NSWorkspace.shared.openApplication(at: url, configuration: config, completionHandler: completion)
 }
@@ -102,7 +97,6 @@ extension Game {
   ) -> [String] {
     guard !original else { return [] }
     let args = arguments(index, edition: edition)
-    guard key == "cave" else { return args }
     let base = home.appendingPathComponent("Library/CodexBuilds/DonPachi-v0.19.2")
       .resolvingSymlinksInPath()
     guard destination.resolvingSymlinksInPath().path.hasPrefix(base.path + "/") else { return args }
