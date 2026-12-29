@@ -12,6 +12,12 @@ runs natively, frame for frame the same as the arcade original.
 **This repository contains no game data.** You need your own copy of the arcade ROM set (MAME's `donpachi.zip`).
 The game reads its graphics, sound and data from it.
 
+## Ultimate Collection · DonPachi
+
+[Studio 0.1](Studio/README.md) opens your existing Apple Silicon installation. Pick **Arcade**, **Escala 2×** or your current settings. Select **Menu original** to open the game with its own options.
+
+[![DonPachi · Studio](Studio-Preview.jpg)](Studio/README.md)
+
 ## The arcade's slowdown, exactly
 
 In DonPachi, slowdown is part of the game. When the screen fills with bullets, the board's 16 MHz 68000 can't finish
