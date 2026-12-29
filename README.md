@@ -14,7 +14,7 @@ The game reads its graphics, sound and data from it.
 
 ## DonPachi Studio
 
-[Studio 0.2](Studio/README.md) is a standalone launcher for the game already installed on your Mac. The fighter banks into view with animated thrusters.
+[Studio 0.3](Studio/README.md) is a standalone launcher for the game already installed on your Mac. The menu shows a red fighter flying above a coastal base, with moving formations and bullet patterns.
 
 **Resposta rápida** · **Arcade** · **Escala 2×**
 
