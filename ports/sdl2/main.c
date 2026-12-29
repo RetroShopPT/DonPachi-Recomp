@@ -104,6 +104,10 @@
 
 #include <SDL.h>
 #ifdef __APPLE__
+#include "../../macos/pace.h"
+void dp_apply_metal(SDL_Window *, SDL_Renderer *, bool, bool);
+static dp_clock pace_clock;
+static bool pace_stats, pace_active, pace_sync_known;
 void donpachi_macos_about_install(void);
 void donpachi_macos_about_show(void);
 void donpachi_macos_about_test_egg(void);
@@ -706,6 +710,15 @@ static void present(void)
 
 	SDL_RenderPresent(renderer);
 	spend(SPENT_PRESENT, began);
+#ifdef __APPLE__
+	if (pace_stats && pace_active)
+	{
+		dp_summary summary;
+		if (dp_sample(&pace_clock, SDL_GetPerformanceCounter(), SDL_GetPerformanceFrequency(), &summary))
+			SDL_Log("Present intervals (%u) median %.3f p95 %.3f p99 %.3f max %.3f ms",
+				(unsigned)DP_INTERVALS, summary.median, summary.p95, summary.p99, summary.worst);
+	}
+#endif
 	if (guard_frames > 0 && --guard_frames == 0)
 		remove(guard_path);    /* (the renderer works) */
 }
@@ -1303,7 +1316,14 @@ static void menu_apply_window(void)
 static void menu_apply_video(void)
 {
 	SDL_SetTextureScaleMode(texture, options.smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
-	if (SDL_RenderSetVSync(renderer, options.vsync ? 1 : 0) != 0)
+	const int result = SDL_RenderSetVSync(renderer, options.vsync ? 1 : 0);
+#ifdef __APPLE__
+	dp_reset(&pace_clock);
+	pace_sync_known = result == 0;
+	if (pace_sync_known)
+		dp_apply_metal(window, renderer, options.vsync, pace_stats);
+#endif
+	if (result != 0)
 		fprintf(stderr, "vsync: %s\n", SDL_GetError());
 }
 
@@ -2375,6 +2395,10 @@ int main(int argc, char **argv)
 		SDL_Quit();
 		return 1;
 	}
+#ifdef __APPLE__
+	const char *stats_setting = SDL_getenv("DONPACHI_FRAME_STATS");
+	pace_stats = stats_setting && !SDL_strcmp(stats_setting, "1");
+#endif
 	menu_apply_video();
 #ifdef __APPLE__
 	donpachi_macos_about_install();
@@ -2473,6 +2497,19 @@ int main(int argc, char **argv)
 
 		while (SDL_PollEvent(&event))
 		{
+#ifdef __APPLE__
+			if (event.type == SDL_RENDER_TARGETS_RESET || event.type == SDL_RENDER_DEVICE_RESET ||
+					event.type == SDL_DISPLAYEVENT || (event.type == SDL_WINDOWEVENT &&
+					event.window.windowID == SDL_GetWindowID(window) &&
+					(event.window.event == SDL_WINDOWEVENT_DISPLAY_CHANGED ||
+					 event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+					 event.window.event == SDL_WINDOWEVENT_RESTORED)))
+			{
+				dp_reset(&pace_clock);
+				if (pace_sync_known)
+					dp_apply_metal(window, renderer, options.vsync, pace_stats);
+			}
+#endif
 			if (event.type == SDL_RENDER_TARGETS_RESET || event.type == SDL_RENDER_DEVICE_RESET)
 			{
 				crt_reset();    /* (its textures lost: made again) */
@@ -2541,6 +2578,10 @@ int main(int argc, char **argv)
 			/* (the game paused: the menu over its last picture, at the board's pace) */
 			static uint32_t menu_picture[VIDEO_WIDTH * VIDEO_HEIGHT];
 
+#ifdef __APPLE__
+			pace_active = false;
+			dp_reset(&pace_clock);
+#endif
 			menu_tick();
 			audio_menu_frame();
 			menu_draw(picture, menu_picture);
@@ -2562,6 +2603,11 @@ int main(int argc, char **argv)
 			const bool fast = hotkey_down(HOTKEY_FAST_FORWARD), boot = booting();
 			const int frames = boot ? BOOT_FRAMES_MOST : fast ? options.fast_forward_speed : 1;
 
+#ifdef __APPLE__
+			pace_active = !fast && !boot && !replay_paused;
+			if (!pace_active)
+				dp_reset(&pace_clock);
+#endif
 			if (fast != fast_forwarding)
 			{
 				fast_forwarding = fast;
