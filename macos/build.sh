@@ -24,12 +24,7 @@ else
   git -C runtime apply --check "$ROOT/macos/runtime.patch"
   git -C runtime apply "$ROOT/macos/runtime.patch"
 fi
-if git -C runtime apply --reverse --check "$ROOT/macos/video-neon.patch" 2>/dev/null; then
-  echo 'ARM64 NEON video patch already applied.'
-else
-  git -C runtime apply --check "$ROOT/macos/video-neon.patch"
-  git -C runtime apply "$ROOT/macos/video-neon.patch"
-fi
+bash "$ROOT/macos/apply-video.sh" "$ROOT/runtime"
 mkdir -p rom
 if [[ -f rom/donpachi.zip ]]; then
   cmp -s "$ROM" rom/donpachi.zip || { echo 'A different ROM already exists in rom/donpachi.zip; use a clean checkout.' >&2; exit 1; }

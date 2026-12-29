@@ -1,0 +1,45 @@
+--- a/src/video.c
++++ b/src/video.c
+@@ -509,8 +509,14 @@
+ 	for (; at + 4 <= pixels; at += 4)
+ 	{
+ 		uint32x4_t best = zero;
+-		for (int layer = 0; layer < count - 1; layer++)
+-			best = vmaxq_u32(best, vld1q_u32(planes[layer] + at));
++		if (count == 4)    /* DonPachi: three tile planes, then the sprite plane */
++		{
++			const uint32x4_t pair = vmaxq_u32(vld1q_u32(planes[0] + at), vld1q_u32(planes[1] + at));
++			best = vmaxq_u32(pair, vld1q_u32(planes[2] + at));
++		}
++		else
++			for (int layer = 0; layer < count - 1; layer++)
++				best = vmaxq_u32(best, vld1q_u32(planes[layer] + at));
+ 		const uint32x4_t tile_key = vshrq_n_u32(best, 24);
+ 		const uint32x4_t tile = vbslq_u32(vcgtq_u32(best, zero),
+ 			vaddq_u32(vshrq_n_u32(vsubq_u32(tile_key, one), 4), one), zero);
+@@ -540,7 +546,25 @@
+ void video_rotated(const uint32_t *frame, uint32_t *picture)
+ {
+ 	/* (ROT270: the board's top row is the picture's left column, read from the bottom up) */
++#if defined(CAVE_MAC_NEON_VIDEO) && (VIDEO_WIDTH % 32 == 0) && (VIDEO_HEIGHT % 4 == 0)
++	/* Work on one 128-byte strip of each source row at a time. Every
++	   transpose turns four strided destination writes into vector stores. */
++	for (int block = 0; block < VIDEO_WIDTH; block += 32)
++		for (int y = 0; y < VIDEO_HEIGHT; y += 4)
++			for (int x = block; x < block + 32; x += 4)
++			{
++				const uint32_t *const src = frame + y * VIDEO_WIDTH + x;
++				uint32_t *const dst = picture + (VIDEO_WIDTH - 4 - x) * VIDEO_HEIGHT + y;
++				const uint32x4x2_t ab = vtrnq_u32(vld1q_u32(src), vld1q_u32(src + VIDEO_WIDTH));
++				const uint32x4x2_t cd = vtrnq_u32(vld1q_u32(src + 2 * VIDEO_WIDTH), vld1q_u32(src + 3 * VIDEO_WIDTH));
++				vst1q_u32(dst, vcombine_u32(vget_high_u32(ab.val[1]), vget_high_u32(cd.val[1])));
++				vst1q_u32(dst + VIDEO_HEIGHT, vcombine_u32(vget_high_u32(ab.val[0]), vget_high_u32(cd.val[0])));
++				vst1q_u32(dst + 2 * VIDEO_HEIGHT, vcombine_u32(vget_low_u32(ab.val[1]), vget_low_u32(cd.val[1])));
++				vst1q_u32(dst + 3 * VIDEO_HEIGHT, vcombine_u32(vget_low_u32(ab.val[0]), vget_low_u32(cd.val[0])));
++			}
++#else
+ 	for (int y = 0; y < VIDEO_HEIGHT; y++)
+ 		for (int x = 0; x < VIDEO_WIDTH; x++)
+ 			picture[(VIDEO_WIDTH - 1 - x) * VIDEO_HEIGHT + y] = frame[y * VIDEO_WIDTH + x];
++#endif
+ }

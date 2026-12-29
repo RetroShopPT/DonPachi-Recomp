@@ -31,6 +31,9 @@ int main(void){
   baseline_video_compose(planes,count,0x123456,N,ca);video_compose(planes,count,0x123456,N,cb);check(ca,cb,N,"composition full");
  }
  puts("PASS: 100 rotations; 360 tail cases; 10 full synthetic compositions; all pixels identical.");
+#ifdef CAVE_CHECK_ONLY
+ return 0;
+#endif
  double base[5],opt[5];size_t n=VIDEO_WIDTH*VIDEO_HEIGHT;
  for(int r=0;r<5;r++)for(int pass=0;pass<2;pass++){int fast=(r+pass)%2;double t=now();for(int i=0;i<2000;i++){if(fast)video_rotated(source,rb);else baseline_video_rotated(source,ra);guard^=fast?rb[i%n]:ra[i%n];}(fast?opt:base)[r]=now()-t;}
  double b=med(base),o=med(opt);printf("ROTATE median 2000: %.6f -> %.6f s, speedup %.2fx\n",b,o,b/o);
