@@ -56,3 +56,19 @@ Build locally with your own legitimately obtained game data. Do not commit the R
 ## macOS build 5: animated Easter Egg
 
 Double-click the game logo or the DONPACHI title in the About window to toggle a continuous right-to-left neon scroller featuring RICKDANGEROUS. The animation uses a monotonic clock and is redrawn only while the panel and scroller are visible. The test dispatches the click through the native window, checks the hit target and verifies the changing scroll offset and rendered bitmap.
+
+## Optional frame timer on macOS
+
+Set `DONPACHI_MAC_WAIT=1` to try a one-shot macOS timer during focused gameplay. Leave it unset for normal play. VSync and the board clock (57.55 Hz) are unchanged. During boot, menu use, minimisation, focus loss, replay pause or fast-forward the original wait applies. If timer creation or the wait fails, the port uses SDL for the remaining time. No system or thread priority is changed.
+
+With `DONPACHI_FRAME_STATS=1`, check for `Frame timer: macOS one-shot` before attributing results to the timer. The message confirms first use only. Compare the same replay, display, focus and VSync settings. A frame that has already missed its deadline will not request a sleep.
+
+Run from the checkout root on macOS with a temporary output directory.
+
+```sh
+out=$(mktemp -d)
+clang -std=gnu11 -O1 -fsanitize=address,undefined shared/mac_wait/test_mac_wait.c -o "$out/wait" && "$out/wait"
+clang -std=c11 -O1 -fsanitize=address,undefined macos/pace_test.c -o "$out/pace" && "$out/pace"
+```
+
+On an Apple M1 Pro, seven isolated 250-frame checks on the US set reached the same board frame (497) and produced the same rolling image digest. A diagnostic pass confirmed native timer use without VSync. Window focus varied across runs, so these checks establish image parity only. Keep the timer opt-in until a controlled performance comparison is available.

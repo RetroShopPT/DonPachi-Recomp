@@ -105,6 +105,8 @@
 #include <SDL.h>
 #ifdef __APPLE__
 #include "../../macos/pace.h"
+#include "../../shared/mac_wait/mac_wait.h"
+static UMPFrameTimer frame_timer = UMP_FRAME_TIMER_INIT;
 void dp_apply_metal(SDL_Window *, SDL_Renderer *, bool, bool);
 static dp_clock pace_clock;
 static bool pace_stats, pace_active, pace_sync_known;
@@ -2398,6 +2400,8 @@ int main(int argc, char **argv)
 #ifdef __APPLE__
 	const char *stats_setting = SDL_getenv("DONPACHI_FRAME_STATS");
 	pace_stats = stats_setting && !SDL_strcmp(stats_setting, "1");
+	const char *timer_setting = SDL_getenv("DONPACHI_MAC_WAIT");
+	ump_timer_reset(&frame_timer, !timer_setting || SDL_strcmp(timer_setting, "1"));
 #endif
 	menu_apply_video();
 #ifdef __APPLE__
@@ -2752,6 +2756,24 @@ int main(int argc, char **argv)
 			const Uint64 frequency = SDL_GetPerformanceFrequency(), margin = frequency * 2u / 1000u;
 			Uint64 now = SDL_GetPerformanceCounter();
 
+#ifdef __APPLE__
+			/* The board owns the deadline. Sleep only on an active game window.
+			   Keep the last millisecond for the existing counter loop. */
+			if (!frame_timer.disabled && pace_active && window && now < next && frequency)
+			{
+				const Uint32 flags = SDL_GetWindowFlags(window);
+				const double seconds = (double)(next - now) / (double)frequency;
+				if ((flags & SDL_WINDOW_INPUT_FOCUS) && !(flags & SDL_WINDOW_MINIMIZED) &&
+				    seconds > 0.001 && seconds <= 1.0)
+				{
+					const bool first = frame_timer.fd < 0;
+					const int ok = ump_timer_wait(&frame_timer, 1, (int64_t)((seconds - 0.001) * 1e9));
+					if (pace_stats && (first || !ok))
+						SDL_Log("Frame timer: %s", ok ? "macOS one-shot" : "SDL fallback");
+					now = SDL_GetPerformanceCounter();
+				}
+			}
+#endif
 			if (now + margin < next)
 				SDL_Delay((Uint32)((next - now - margin) * 1000u / frequency));
 			while ((now = SDL_GetPerformanceCounter()) < next)
@@ -2770,6 +2792,9 @@ int main(int argc, char **argv)
 		SDL_CloseAudioDevice(audio);
 	scaler_quit();
 	layer_filter_quit();
+#ifdef __APPLE__
+	ump_timer_reset(&frame_timer, 1);
+#endif
 	SDL_Quit();
 	if (update_restart && !updater_restart(argv))
 		fprintf(stderr, "updated: the new program could not be started, start it again\n");
