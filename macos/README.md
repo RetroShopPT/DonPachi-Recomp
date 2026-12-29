@@ -8,13 +8,31 @@ Requires an Apple Silicon Mac, Xcode Command Line Tools, Homebrew, Python 3.10 o
 
 ```sh
 brew install cmake ninja python sdl2-compat sdl3
-git clone --recurse-submodules -b macos-arm64 https://github.com/RetroShopPT/DonPachi-Recomp.git
+git clone --recurse-submodules -b experimental/shared-metal-pacing https://github.com/RetroShopPT/DonPachi-Recomp.git
 cd DonPachi-Recomp
 bash macos/build.sh /path/to/donpachi.zip
 open build/macos-package/DonPachi.app
 ```
 
 On first launch, provide the same ROM through the ROM drop window. Game data, settings and saves are stored in `~/Library/Application Support/DonPachi/`. You can copy the app to Applications. The app bundles the SDL libraries and uses a local ad-hoc signature; it is not notarized. The required macOS version depends on the compiler SDK and linked libraries; the tested build requires macOS 27.2 or newer.
+
+## Experimental Metal pacing
+
+The macOS renderer uses [Ultimate Metal Pacing 1.0](../shared/metal_pacing/ump.h) for its queue policy and timing summaries. With VSync on and a display rate of at least 90 Hz, it requests three drawables. Other known rates and VSync-off modes use two. If the refresh rate is unknown or SDL cannot set VSync, the current queue is left alone. The board clock stays at 57.55 Hz. Slowdown and input timing are unchanged.
+
+- Set `DONPACHI_DEFAULT_QUEUE=1` before launch to keep the driver's queue settings.
+- Set `DONPACHI_FRAME_STATS=1` to log the median, p95, p99 and worst interval between CPU returns from `SDL_RenderPresent`. Each summary covers 240 consecutive intervals. A repeated or backwards timestamp or a change in timer frequency starts a new window. These timings do not measure display scanout or input latency.
+
+Run the portable tests from the repository root with a C11 compiler. They need no SDL, ROM or Metal device.
+
+```sh
+out=$(mktemp -d)
+cc -std=c11 -O2 -Wall -Wextra -Werror shared/metal_pacing/test_ump.c -o "$out/common"
+cc -std=c11 -O2 -Wall -Wextra -Werror macos/pace_test.c -o "$out/port"
+"$out/common" && "$out/port"
+```
+
+Both tests passed on Apple Silicon, including runs with AddressSanitizer and UndefinedBehaviorSanitizer. Both the SDL and headless Release targets built for arm64. Two headless runs matched the state hashes from the parent commit (`d1bb6a4`) on all 3,600 frames. All three runs reported zero unmapped reads and six unmapped writes (last address `0x408002`). Headless tests bypass Metal. Live display pacing still needs verification on hardware.
 
 ## Verified on 12 December 2026
 
