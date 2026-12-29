@@ -72,3 +72,27 @@ clang -std=c11 -O1 -fsanitize=address,undefined macos/pace_test.c -o "$out/pace"
 ```
 
 On an Apple M1 Pro, seven isolated 250-frame checks on the US set reached the same board frame (497) and produced the same rolling image digest. A diagnostic pass confirmed native timer use without VSync. Window focus varied across runs, so these checks establish image parity only. Keep the timer opt-in until a controlled performance comparison is available.
+
+## Optional private updates on macOS
+
+The default build has no Sparkle dependency. To add **DonPachi → Check for Updates…**
+to a private build, supply all three environment variables when running the normal
+build command.
+
+| Variable | Required value |
+| --- | --- |
+| `DONPACHI_SPARKLE_FRAMEWORK` | Absolute path to the macOS `Sparkle.framework` inside a local Sparkle 2 SDK |
+| `DONPACHI_SPARKLE_FEED` | Dedicated HTTPS appcast URL for this app, without credentials or query parameters |
+| `DONPACHI_SPARKLE_PUBLIC_KEY` | Base64 EdDSA public key corresponding to that feed's signed updates |
+
+Checks are manual by default. Keep the private signing key out of the build.
+Set `DONPACHI_SPARKLE_BUILD` to an increasing positive integer for each update,
+sign the archive with the paired
+key, and test the private feed separately. This project publishes no appcast
+or game binaries. The generated app contains game-specific material and must stay private.
+
+Run `python3 -B macos/test_sparkle_config.py` for offline configuration tests.
+During packaging the shared preflight verifies the feed, bundle ID, key format,
+embedded framework and executable linkage. The final signature is checked separately.
+An isolated Apple Silicon menu test with Sparkle 2.10.1 produced one update item
+after two setup calls, and none without the SDK. Update delivery remains untested.

@@ -16,6 +16,7 @@ SDL2_ROOT="$($BREW --prefix sdl2-compat)"
 SDL3_ROOT="$($BREW --prefix sdl3)"
 PYTHON="${PYTHON:-python3}"
 "$PYTHON" -c 'import sys; assert sys.version_info >= (3,10), "Python 3.10+ required"'
+"$PYTHON" macos/sparkle_config.py
 git submodule update --init --recursive
 if git -C runtime apply --reverse --check "$ROOT/macos/runtime.patch" 2>/dev/null; then
   echo 'macOS runtime patch already applied.'
@@ -40,7 +41,7 @@ if [[ ${DONPACHI_REUSE_DECOMPILED:-0} == 1 && -f src/game/program.c ]]; then
 else
   "$PYTHON" tools/decompile.py
 fi
-cmake -S . -B build/macos -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DSDL2_DIR="$SDL2_ROOT/lib/cmake/SDL2" -DCMAKE_PREFIX_PATH="$($BREW --prefix)"
+cmake -S . -B build/macos -G Ninja -DCMAKE_BUILD_TYPE=Release -DDONPACHI_SPARKLE_FRAMEWORK="${DONPACHI_SPARKLE_FRAMEWORK:-}" -DCMAKE_OSX_ARCHITECTURES=arm64 -DSDL2_DIR="$SDL2_ROOT/lib/cmake/SDL2" -DCMAKE_PREFIX_PATH="$($BREW --prefix)"
 cmake --build build/macos --target donpachi donpachi_headless -j "${JOBS:-4}"
 BIN="$ROOT/build/bin-darwin/donpachi"
 STAGE="$(mktemp -d "$OUT/.stage.XXXXXX")"
@@ -72,6 +73,11 @@ for f in files:
 minimum=max(versions,key=lambda v:tuple(map(int,v.split('.'))))
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleName':'DonPachi','CFBundleDisplayName':'DonPachi','CFBundleExecutable':'DonPachi','CFBundleIdentifier':'com.retroshoppt.donpachi','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.19.2','CFBundleVersion':'0.19.2.5','CFBundleIconFile':'DonPachi.icns','LSMinimumSystemVersion':minimum,'LSApplicationCategoryType':'public.app-category.arcade-games','NSHighResolutionCapable':True,'NSHumanReadableCopyright':'DonPachi © 1995 CAVE / Atlus; recompilation project by CapsLock4284.'}))
 PY
+if [[ -n "${DONPACHI_SPARKLE_FRAMEWORK:-}" ]]; then
+  ditto "$DONPACHI_SPARKLE_FRAMEWORK" "$APP/Contents/Frameworks/Sparkle.framework"
+  "$PYTHON" macos/sparkle_config.py "$APP/Contents/Info.plist"
+  "$PYTHON" shared/sparkle/check_bundle.py "$APP" --bundle-id com.retroshoppt.donpachi --feed-url "$DONPACHI_SPARKLE_FEED"
+fi
 ICONSET="$STAGE/DonPachi.iconset"; mkdir "$ICONSET"
 for sz in 16 32 128 256 512; do
   sips -z "$sz" "$sz" ports/sdl2/icon/donpachi.png --out "$ICONSET/icon_${sz}x${sz}.png" >/dev/null

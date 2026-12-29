@@ -1,5 +1,9 @@
 /* Native macOS About panel. Original game and recompilation credits are retained. */
 #import <Cocoa/Cocoa.h>
+#ifdef DONPACHI_WITH_SPARKLE
+#import <Sparkle/Sparkle.h>
+static SPUStandardUpdaterController *updater;
+#endif
 #include <math.h>
 #include <stdio.h>
 
@@ -199,6 +203,21 @@ void donpachi_macos_about_install(void) {
         [menu insertItem:[NSMenuItem separatorItem] atIndex:1];
     }
     about.title=@"About DonPachi"; about.target=controller; about.action=@selector(show:);
+#ifdef DONPACHI_WITH_SPARKLE
+    // Raw development binaries have no appcast. Keep the controller for the
+    // lifetime of the SDL application, including menu reconstruction.
+    if ([NSBundle.mainBundle objectForInfoDictionaryKey:@"SUFeedURL"] &&
+        [NSBundle.mainBundle objectForInfoDictionaryKey:@"SUPublicEDKey"]) {
+        if (!updater)
+            updater = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:YES
+                                       updaterDelegate:nil userDriverDelegate:nil];
+        if (updater && [menu indexOfItemWithTarget:updater andAction:@selector(checkForUpdates:)] < 0) {
+            NSMenuItem *check = [menu insertItemWithTitle:@"Check for Updates…"
+                action:@selector(checkForUpdates:) keyEquivalent:@"" atIndex:[menu indexOfItem:about]+1];
+            check.target = updater;
+        }
+    }
+#endif
     fprintf(stderr,"macOS About menu installed\n");
 }
 void donpachi_macos_about_show(void) {
