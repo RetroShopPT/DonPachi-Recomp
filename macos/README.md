@@ -75,24 +75,37 @@ On an Apple M1 Pro, seven isolated 250-frame checks on the US set reached the sa
 
 ## Optional private updates on macOS
 
-The default build has no Sparkle dependency. To add **DonPachi → Check for Updates…**
-to a private build, supply all three environment variables when running the normal
-build command.
+In an update-enabled build, save your progress and open the **DonPachi** menu.
+
+- **Check for Updates…** checks immediately. The default channel is stable.
+- **Automatically Check for Updates** enables scheduled checks. It starts off.
+- **Include Beta Updates** allows previews alongside stable releases and remembers
+  your choice between launches. Turn it off to stop receiving new previews. This
+  leaves the current build installed until a newer stable build is available.
+
+Plain builds omit these controls. To enable them in a private build, supply
+all three environment variables when running the normal build command.
 
 | Variable | Required value |
 | --- | --- |
-| `DONPACHI_SPARKLE_FRAMEWORK` | Absolute path to the macOS `Sparkle.framework` inside a local Sparkle 2 SDK |
+| `DONPACHI_SPARKLE_FRAMEWORK` | Absolute path to the macOS `Sparkle.framework` inside a local Sparkle 2.x SDK (2.9 or newer) |
 | `DONPACHI_SPARKLE_FEED` | Dedicated HTTPS appcast URL for this app, without credentials or query parameters |
 | `DONPACHI_SPARKLE_PUBLIC_KEY` | Base64 EdDSA public key corresponding to that feed's signed updates |
 
-Checks are manual by default. Keep the private signing key out of the build.
-Set `DONPACHI_SPARKLE_BUILD` to an increasing positive integer for each update,
-sign the archive with the paired
-key, and test the private feed separately. This project publishes no appcast
-or game binaries. The generated app contains game-specific material and must stay private.
+Use an increasing positive integer for `DONPACHI_SPARKLE_BUILD`. Leave stable
+items untagged and use `beta` for preview items. Sign the appcast, release notes
+and archives with the dedicated signing key. Keep it outside the build and
+back it up securely. The updater requires a signed feed without a timed fallback
+and checks downloaded updates before extraction. No appcast or binaries are
+published here. The generated app contains game-specific material and must stay private.
 
 Run `python3 -B macos/test_sparkle_config.py` for offline configuration tests.
-During packaging the shared preflight verifies the feed, bundle ID, key format,
-embedded framework and executable linkage. The final signature is checked separately.
-An isolated Apple Silicon menu test with Sparkle 2.10.1 produced one update item
-after two setup calls, and none without the SDK. Update delivery remains untested.
+With `DONPACHI_SPARKLE_FRAMEWORK` set, run `bash macos/test_update_menu.sh` to
+test plain and configured menus, repeated setup, beta persistence across launches
+and the automatic check toggle. The test uses disposable app identities and
+requires no ROM or private key.
+
+Packaging includes the Sparkle binary when computing the minimum macOS version.
+The shared preflight verifies the feed URL, bundle ID, key format, embedded
+framework and executable linkage. The final app signature is checked separately.
+Test delivery from your private signed feed before distributing an update.

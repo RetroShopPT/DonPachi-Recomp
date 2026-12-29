@@ -3,6 +3,38 @@
 #ifdef DONPACHI_WITH_SPARKLE
 #import <Sparkle/Sparkle.h>
 static SPUStandardUpdaterController *updater;
+static NSString *const DPBetaKey = @"DonPachiIncludeBetaUpdates";
+
+@interface DPUpdatePreferences : NSObject <SPUUpdaterDelegate, NSMenuItemValidation>
+@end
+// Sparkle holds a weak delegate. Keep it alive if SDL replaces its menus.
+static DPUpdatePreferences *updatePreferences;
+@implementation DPUpdatePreferences
+- (NSSet<NSString *> *)allowedChannelsForUpdater:(SPUUpdater *)sender {
+    return [NSUserDefaults.standardUserDefaults boolForKey:DPBetaKey]
+        ? [NSSet setWithObject:@"beta"] : [NSSet set];
+}
+- (void)toggleBeta:(NSMenuItem *)item {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    [defaults setBool:![defaults boolForKey:DPBetaKey] forKey:DPBetaKey];
+    if (updater.updater.automaticallyChecksForUpdates)
+        [updater.updater resetUpdateCycleAfterShortDelay];
+}
+- (void)toggleAutomatic:(NSMenuItem *)item {
+    SPUUpdater *engine = updater.updater;
+    engine.automaticallyChecksForUpdates = !engine.automaticallyChecksForUpdates;
+}
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+    if (item.action == @selector(toggleBeta:)) {
+        item.state = [NSUserDefaults.standardUserDefaults boolForKey:DPBetaKey]
+            ? NSControlStateValueOn : NSControlStateValueOff;
+    } else if (item.action == @selector(toggleAutomatic:)) {
+        item.state = updater.updater.automaticallyChecksForUpdates
+            ? NSControlStateValueOn : NSControlStateValueOff;
+    }
+    return !updater.updater.sessionInProgress;
+}
+@end
 #endif
 #include <math.h>
 #include <stdio.h>
@@ -190,7 +222,7 @@ static void about_link(NSView *v, NSString *title, CGFloat x, CGFloat y, CGFloat
 
 void donpachi_macos_about_install(void) {
     if (!controller) controller=[[DPAboutController alloc] init];
-    NSMenu *menu=[NSApp.mainMenu itemAtIndex:0].submenu;
+    NSMenu *menu=NSApp.mainMenu.itemArray.firstObject.submenu;
     if (!menu) return;
     NSMenuItem *about=nil;
     for(NSMenuItem *item in menu.itemArray) {
@@ -208,13 +240,19 @@ void donpachi_macos_about_install(void) {
     // lifetime of the SDL application, including menu reconstruction.
     if ([NSBundle.mainBundle objectForInfoDictionaryKey:@"SUFeedURL"] &&
         [NSBundle.mainBundle objectForInfoDictionaryKey:@"SUPublicEDKey"]) {
+        if (!updatePreferences) updatePreferences = [DPUpdatePreferences new];
         if (!updater)
             updater = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:YES
-                                       updaterDelegate:nil userDriverDelegate:nil];
+                                       updaterDelegate:updatePreferences userDriverDelegate:nil];
         if (updater && [menu indexOfItemWithTarget:updater andAction:@selector(checkForUpdates:)] < 0) {
             NSMenuItem *check = [menu insertItemWithTitle:@"Check for Updates…"
                 action:@selector(checkForUpdates:) keyEquivalent:@"" atIndex:[menu indexOfItem:about]+1];
             check.target = updater;
+            NSInteger next = [menu indexOfItem:check]+1;
+            [menu insertItemWithTitle:@"Automatically Check for Updates"
+                action:@selector(toggleAutomatic:) keyEquivalent:@"" atIndex:next++].target = updatePreferences;
+            [menu insertItemWithTitle:@"Include Beta Updates"
+                action:@selector(toggleBeta:) keyEquivalent:@"" atIndex:next].target = updatePreferences;
         }
     }
 #endif

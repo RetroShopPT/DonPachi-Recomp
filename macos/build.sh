@@ -61,11 +61,17 @@ cp ports/sdl2/release/{NOTICES.txt,gamecontrollerdb-LICENSE.txt,README.txt} "$AP
 cp "$SDL2_ROOT/LICENSE.txt" "$APP/Contents/Resources/Licenses/SDL2-compat.txt"
 cp "$SDL3_ROOT/LICENSE.txt" "$APP/Contents/Resources/Licenses/SDL3.txt"
 cp runtime/port/third_party/libchdr/LICENSE.txt "$APP/Contents/Resources/Licenses/libchdr.txt"
+if [[ -n "${DONPACHI_SPARKLE_FRAMEWORK:-}" ]]; then
+  ditto "$DONPACHI_SPARKLE_FRAMEWORK" "$APP/Contents/Frameworks/Sparkle.framework"
+fi
 "$PYTHON" - "$APP" <<'PY'
 import plistlib, subprocess, sys
 from pathlib import Path
 app=Path(sys.argv[1])
 files=[app/'Contents/MacOS/DonPachi',*sorted((app/'Contents/Frameworks').glob('*.dylib'))]
+sparkle=app/'Contents/Frameworks/Sparkle.framework/Sparkle'
+if sparkle.is_file():
+    files.append(sparkle)
 versions=[]
 for f in files:
     text=subprocess.check_output(['vtool','-show-build',str(f)],text=True)
@@ -74,7 +80,6 @@ minimum=max(versions,key=lambda v:tuple(map(int,v.split('.'))))
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleName':'DonPachi','CFBundleDisplayName':'DonPachi','CFBundleExecutable':'DonPachi','CFBundleIdentifier':'com.retroshoppt.donpachi','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.19.2','CFBundleVersion':'0.19.2.5','CFBundleIconFile':'DonPachi.icns','LSMinimumSystemVersion':minimum,'LSApplicationCategoryType':'public.app-category.arcade-games','NSHighResolutionCapable':True,'NSHumanReadableCopyright':'DonPachi © 1995 CAVE / Atlus; recompilation project by CapsLock4284.'}))
 PY
 if [[ -n "${DONPACHI_SPARKLE_FRAMEWORK:-}" ]]; then
-  ditto "$DONPACHI_SPARKLE_FRAMEWORK" "$APP/Contents/Frameworks/Sparkle.framework"
   "$PYTHON" macos/sparkle_config.py "$APP/Contents/Info.plist"
   "$PYTHON" shared/sparkle/check_bundle.py "$APP" --bundle-id com.retroshoppt.donpachi --feed-url "$DONPACHI_SPARKLE_FEED"
 fi

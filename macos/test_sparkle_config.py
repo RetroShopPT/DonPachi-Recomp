@@ -1,6 +1,7 @@
 """Offline build configuration tests. No SDK, ROM or user profile required."""
 import base64
 from pathlib import Path
+import plistlib
 import tempfile
 import unittest
 
@@ -15,6 +16,9 @@ class SparkleTests(unittest.TestCase):
         (sdk / "Headers").mkdir(parents=True)
         (sdk / "Headers/Sparkle.h").touch()
         (sdk / "Sparkle").touch()
+        (sdk / "Resources").mkdir()
+        self.plist = sdk / "Resources/Info.plist"
+        self.plist.write_bytes(plistlib.dumps({"CFBundleShortVersionString": "2.10.1"}))
         self.env = dict(DONPACHI_SPARKLE_FRAMEWORK=str(sdk),
                         DONPACHI_SPARKLE_FEED="https://updates.example.invalid/appcast.xml",
                         DONPACHI_SPARKLE_PUBLIC_KEY=base64.b64encode(bytes(range(32))).decode())
@@ -28,6 +32,23 @@ class SparkleTests(unittest.TestCase):
         self.assertEqual(opts["SUPublicEDKey"], self.env["DONPACHI_SPARKLE_PUBLIC_KEY"])
         for key in ("SUEnableAutomaticChecks", "SUAutomaticallyUpdate", "SUSendProfileInfo"):
             self.assertIs(opts[key], False)
+
+    def test_signed_feeds(self):
+        opts = settings(self.env)
+        for key in ("SURequireSignedFeed", "SUVerifyUpdateBeforeExtraction"):
+            self.assertIs(opts[key], True)
+        self.assertEqual(opts["SUSignedFeedFailureExpirationInterval"], 0)
+
+    def test_framework_support(self):
+        for version in ("2.8.4", "1.27.1", "unknown", "3.0"):
+            self.plist.write_bytes(plistlib.dumps({"CFBundleShortVersionString": version}))
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                settings(self.env)
+        self.plist.write_bytes(plistlib.dumps({"CFBundleShortVersionString": "2.9"}))
+        self.assertTrue(settings(self.env)["SURequireSignedFeed"])
+        self.plist.unlink()
+        with self.assertRaises(ValueError):
+            settings(self.env)
 
     def test_build(self):
         opts = settings(dict(self.env, DONPACHI_SPARKLE_BUILD="6"))
