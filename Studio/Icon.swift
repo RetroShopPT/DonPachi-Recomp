@@ -2,7 +2,7 @@ import AppKit
 
 // Crop the centre of play for a distinct, legible Dock icon.
 func dockIcon(_ game: Game) -> CGImage {
-  let scene = SceneRenderer().image(time: 1, arrival: 1, boost: 0, sweep: 1, withTitle: false)
+  let scene = SceneRenderer().image(time: 1, arrival: 1, boost: 0)
   let size = 100
   let crop = CGRect(x: 187, y: 14, width: size, height: size)
   let tile = scene.cropping(to: crop)!

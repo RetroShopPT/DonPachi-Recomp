@@ -188,7 +188,7 @@ private func burst(_ p: Pixel, _ x: Int, _ y: Int, _ t: Double) {
   }
 }
 
-func drawAction(_ p: Pixel, _ t: Double, _ u: Double, _ boost: Double) {
+func drawAction(_ p: Pixel, _ t: Double, _ u: Double, _ boost: Double, cabinet: Bool = false) {
   let cx = 231 + Int(5 * sin(t * 1.35))
   let cy = 44 + Int(2 * cos(t * 2.35)) + Int(84 * pow(1 - u, 3)) - Int(4 * boost)
   // A broken shadow below the jet separates its lower wing edges
@@ -202,15 +202,15 @@ func drawAction(_ p: Pixel, _ t: Double, _ u: Double, _ boost: Double) {
       sx - 14, sy + 26,
     ], 0x082139)
   for i in 0..<3 {
-    let x = [178, 202, 272][i] + Int(5 * sin(t + Double(i)))
+    let x = (cabinet ? [197, 213, 265] : [178, 202, 272])[i] + Int(5 * sin(t + Double(i)))
     let y = [21, 10, 15][i] + Int(3 * cos(t * 1.5 + Double(i)))
     p.sprite(x - 8, y - 6, escort, brass)
   }
-  burst(p, 301, 43, t)
+  burst(p, cabinet ? 267 : 301, 43, t)
   // Magenta enemy fan and descending gold rounds. Keep the centre
   // corridor open for the twin cyan cannons.
   for side in [-1, 1] {
-    let centre = 231 + side * 40
+    let centre = 231 + side * (cabinet ? 26 : 40)
     for i in 0..<6 {
       let a = 0.51 + Double(i) * 0.43 + sin(t) * 0.11
       let x = centre + Int(cos(a) * 26)
@@ -219,7 +219,7 @@ func drawAction(_ p: Pixel, _ t: Double, _ u: Double, _ boost: Double) {
     }
     for i in 0..<4 {
       let y = 52 + i * 16 + Int(t * 14) % 16
-      let x = 231 + side * (55 + Int(5 * cos(t + Double(i) * 0.6)))
+      let x = 231 + side * ((cabinet ? 40 : 55) + Int(5 * cos(t + Double(i) * 0.6)))
       p.sprite(x - 2, y - 3, missile, gold)
     }
     for i in 0..<3 {
