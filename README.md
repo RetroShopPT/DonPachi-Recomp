@@ -14,9 +14,11 @@ The game reads its graphics, sound and data from it.
 
 ## DonPachi Studio
 
-[Studio 0.3](Studio/README.md) is a standalone launcher for the game already installed on your Mac. The menu shows a red fighter flying above a coastal base, with moving formations and bullet patterns.
+[Studio 0.4](Studio/README.md) is a standalone launcher for the game already installed on your Mac. The menu shows a red fighter flying above a coastal base, with moving formations and bullet patterns.
 
 **Resposta rápida** · **Arcade** · **Escala 2×**
+
+Press **Space** to pause the preview and **1**, **2** or **3** to compare profiles in the same scene. In [Sparkle-enabled Studio builds](StudioSparkle/README.md), press **⌘U** in Studio to check for launcher updates. The first such build needs a manual install. The game has its own update settings.
 
 ## The arcade's slowdown, exactly
 
